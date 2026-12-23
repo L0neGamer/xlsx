@@ -366,7 +366,13 @@ relIdToEntrySelector :: RefId -> XlsxM (Maybe Zip.EntrySelector)
 relIdToEntrySelector rid = do
   Relationships rels <- getWorkbookRelationships
   for (M.lookup rid rels) $ \rel -> do
-    Zip.mkEntrySelector $ "xl/" <> relTarget rel
+    let target = relTarget rel
+    Zip.mkEntrySelector $ case target of
+      -- Absolute worksheet path (such as by openpyxl).
+      -- mkEntrySelector expects a relative path.
+      ('/':relativeToRoot) -> relativeToRoot
+      -- Relative worksheet path.
+      _ -> "xl/" <> target -- relative worksheet path
 
 sheetIdToRelId :: Int -> XlsxM (Maybe RefId)
 sheetIdToRelId sheetId = do
